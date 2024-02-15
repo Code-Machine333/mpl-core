@@ -12,5 +12,5 @@ use borsh::BorshSerialize;
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct AssetHeader {
     pub version: u8,
-    pub interface_map_offset: u64,
+    pub plugin_map_offset: u64,
 }
