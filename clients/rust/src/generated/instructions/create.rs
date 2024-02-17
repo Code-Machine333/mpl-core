@@ -13,8 +13,10 @@ use borsh::BorshSerialize;
 pub struct Create {
     /// The address of the new asset
     pub asset_address: solana_program::pubkey::Pubkey,
+    /// The collection to which the asset belongs
+    pub collection: Option<solana_program::pubkey::Pubkey>,
     /// The authority of the new asset
-    pub authority: Option<solana_program::pubkey::Pubkey>,
+    pub update_authority: Option<solana_program::pubkey::Pubkey>,
     /// The account paying for the storage fees
     pub payer: solana_program::pubkey::Pubkey,
     /// The owner of the new asset. Defaults to the authority if not present.
@@ -38,14 +40,25 @@ impl Create {
         args: CreateInstructionArgs,
         remaining_accounts: &[solana_program::instruction::AccountMeta],
     ) -> solana_program::instruction::Instruction {
-        let mut accounts = Vec::with_capacity(6 + remaining_accounts.len());
+        let mut accounts = Vec::with_capacity(7 + remaining_accounts.len());
         accounts.push(solana_program::instruction::AccountMeta::new(
             self.asset_address,
             true,
         ));
-        if let Some(authority) = self.authority {
+        if let Some(collection) = self.collection {
+            accounts.push(solana_program::instruction::AccountMeta::new(
+                collection, false,
+            ));
+        } else {
             accounts.push(solana_program::instruction::AccountMeta::new_readonly(
-                authority, false,
+                crate::MPL_ASSET_ID,
+                false,
+            ));
+        }
+        if let Some(update_authority) = self.update_authority {
+            accounts.push(solana_program::instruction::AccountMeta::new_readonly(
+                update_authority,
+                false,
             ));
         } else {
             accounts.push(solana_program::instruction::AccountMeta::new_readonly(
@@ -109,7 +122,6 @@ impl CreateInstructionData {
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct CreateInstructionArgs {
     pub data_state: DataState,
-    pub watermark: bool,
     pub name: String,
     pub uri: String,
 }
@@ -118,13 +130,13 @@ pub struct CreateInstructionArgs {
 #[derive(Default)]
 pub struct CreateBuilder {
     asset_address: Option<solana_program::pubkey::Pubkey>,
-    authority: Option<solana_program::pubkey::Pubkey>,
+    collection: Option<solana_program::pubkey::Pubkey>,
+    update_authority: Option<solana_program::pubkey::Pubkey>,
     payer: Option<solana_program::pubkey::Pubkey>,
     owner: Option<solana_program::pubkey::Pubkey>,
     system_program: Option<solana_program::pubkey::Pubkey>,
     log_wrapper: Option<solana_program::pubkey::Pubkey>,
     data_state: Option<DataState>,
-    watermark: Option<bool>,
     name: Option<String>,
     uri: Option<String>,
     __remaining_accounts: Vec<solana_program::instruction::AccountMeta>,
@@ -141,10 +153,20 @@ impl CreateBuilder {
         self
     }
     /// `[optional account]`
+    /// The collection to which the asset belongs
+    #[inline(always)]
+    pub fn collection(&mut self, collection: Option<solana_program::pubkey::Pubkey>) -> &mut Self {
+        self.collection = collection;
+        self
+    }
+    /// `[optional account]`
     /// The authority of the new asset
     #[inline(always)]
-    pub fn authority(&mut self, authority: Option<solana_program::pubkey::Pubkey>) -> &mut Self {
-        self.authority = authority;
+    pub fn update_authority(
+        &mut self,
+        update_authority: Option<solana_program::pubkey::Pubkey>,
+    ) -> &mut Self {
+        self.update_authority = update_authority;
         self
     }
     /// The account paying for the storage fees
@@ -183,11 +205,6 @@ impl CreateBuilder {
         self
     }
     #[inline(always)]
-    pub fn watermark(&mut self, watermark: bool) -> &mut Self {
-        self.watermark = Some(watermark);
-        self
-    }
-    #[inline(always)]
     pub fn name(&mut self, name: String) -> &mut Self {
         self.name = Some(name);
         self
@@ -219,7 +236,8 @@ impl CreateBuilder {
     pub fn instruction(&self) -> solana_program::instruction::Instruction {
         let accounts = Create {
             asset_address: self.asset_address.expect("asset_address is not set"),
-            authority: self.authority,
+            collection: self.collection,
+            update_authority: self.update_authority,
             payer: self.payer.expect("payer is not set"),
             owner: self.owner,
             system_program: self
@@ -229,7 +247,6 @@ impl CreateBuilder {
         };
         let args = CreateInstructionArgs {
             data_state: self.data_state.clone().expect("data_state is not set"),
-            watermark: self.watermark.clone().expect("watermark is not set"),
             name: self.name.clone().expect("name is not set"),
             uri: self.uri.clone().expect("uri is not set"),
         };
@@ -242,8 +259,10 @@ impl CreateBuilder {
 pub struct CreateCpiAccounts<'a, 'b> {
     /// The address of the new asset
     pub asset_address: &'b solana_program::account_info::AccountInfo<'a>,
+    /// The collection to which the asset belongs
+    pub collection: Option<&'b solana_program::account_info::AccountInfo<'a>>,
     /// The authority of the new asset
-    pub authority: Option<&'b solana_program::account_info::AccountInfo<'a>>,
+    pub update_authority: Option<&'b solana_program::account_info::AccountInfo<'a>>,
     /// The account paying for the storage fees
     pub payer: &'b solana_program::account_info::AccountInfo<'a>,
     /// The owner of the new asset. Defaults to the authority if not present.
@@ -260,8 +279,10 @@ pub struct CreateCpi<'a, 'b> {
     pub __program: &'b solana_program::account_info::AccountInfo<'a>,
     /// The address of the new asset
     pub asset_address: &'b solana_program::account_info::AccountInfo<'a>,
+    /// The collection to which the asset belongs
+    pub collection: Option<&'b solana_program::account_info::AccountInfo<'a>>,
     /// The authority of the new asset
-    pub authority: Option<&'b solana_program::account_info::AccountInfo<'a>>,
+    pub update_authority: Option<&'b solana_program::account_info::AccountInfo<'a>>,
     /// The account paying for the storage fees
     pub payer: &'b solana_program::account_info::AccountInfo<'a>,
     /// The owner of the new asset. Defaults to the authority if not present.
@@ -283,7 +304,8 @@ impl<'a, 'b> CreateCpi<'a, 'b> {
         Self {
             __program: program,
             asset_address: accounts.asset_address,
-            authority: accounts.authority,
+            collection: accounts.collection,
+            update_authority: accounts.update_authority,
             payer: accounts.payer,
             owner: accounts.owner,
             system_program: accounts.system_program,
@@ -324,14 +346,25 @@ impl<'a, 'b> CreateCpi<'a, 'b> {
             bool,
         )],
     ) -> solana_program::entrypoint::ProgramResult {
-        let mut accounts = Vec::with_capacity(6 + remaining_accounts.len());
+        let mut accounts = Vec::with_capacity(7 + remaining_accounts.len());
         accounts.push(solana_program::instruction::AccountMeta::new(
             *self.asset_address.key,
             true,
         ));
-        if let Some(authority) = self.authority {
+        if let Some(collection) = self.collection {
+            accounts.push(solana_program::instruction::AccountMeta::new(
+                *collection.key,
+                false,
+            ));
+        } else {
             accounts.push(solana_program::instruction::AccountMeta::new_readonly(
-                *authority.key,
+                crate::MPL_ASSET_ID,
+                false,
+            ));
+        }
+        if let Some(update_authority) = self.update_authority {
+            accounts.push(solana_program::instruction::AccountMeta::new_readonly(
+                *update_authority.key,
                 false,
             ));
         } else {
@@ -385,11 +418,14 @@ impl<'a, 'b> CreateCpi<'a, 'b> {
             accounts,
             data,
         };
-        let mut account_infos = Vec::with_capacity(6 + 1 + remaining_accounts.len());
+        let mut account_infos = Vec::with_capacity(7 + 1 + remaining_accounts.len());
         account_infos.push(self.__program.clone());
         account_infos.push(self.asset_address.clone());
-        if let Some(authority) = self.authority {
-            account_infos.push(authority.clone());
+        if let Some(collection) = self.collection {
+            account_infos.push(collection.clone());
+        }
+        if let Some(update_authority) = self.update_authority {
+            account_infos.push(update_authority.clone());
         }
         account_infos.push(self.payer.clone());
         if let Some(owner) = self.owner {
@@ -421,13 +457,13 @@ impl<'a, 'b> CreateCpiBuilder<'a, 'b> {
         let instruction = Box::new(CreateCpiBuilderInstruction {
             __program: program,
             asset_address: None,
-            authority: None,
+            collection: None,
+            update_authority: None,
             payer: None,
             owner: None,
             system_program: None,
             log_wrapper: None,
             data_state: None,
-            watermark: None,
             name: None,
             uri: None,
             __remaining_accounts: Vec::new(),
@@ -444,13 +480,23 @@ impl<'a, 'b> CreateCpiBuilder<'a, 'b> {
         self
     }
     /// `[optional account]`
+    /// The collection to which the asset belongs
+    #[inline(always)]
+    pub fn collection(
+        &mut self,
+        collection: Option<&'b solana_program::account_info::AccountInfo<'a>>,
+    ) -> &mut Self {
+        self.instruction.collection = collection;
+        self
+    }
+    /// `[optional account]`
     /// The authority of the new asset
     #[inline(always)]
-    pub fn authority(
+    pub fn update_authority(
         &mut self,
-        authority: Option<&'b solana_program::account_info::AccountInfo<'a>>,
+        update_authority: Option<&'b solana_program::account_info::AccountInfo<'a>>,
     ) -> &mut Self {
-        self.instruction.authority = authority;
+        self.instruction.update_authority = update_authority;
         self
     }
     /// The account paying for the storage fees
@@ -491,11 +537,6 @@ impl<'a, 'b> CreateCpiBuilder<'a, 'b> {
     #[inline(always)]
     pub fn data_state(&mut self, data_state: DataState) -> &mut Self {
         self.instruction.data_state = Some(data_state);
-        self
-    }
-    #[inline(always)]
-    pub fn watermark(&mut self, watermark: bool) -> &mut Self {
-        self.instruction.watermark = Some(watermark);
         self
     }
     #[inline(always)]
@@ -555,11 +596,6 @@ impl<'a, 'b> CreateCpiBuilder<'a, 'b> {
                 .data_state
                 .clone()
                 .expect("data_state is not set"),
-            watermark: self
-                .instruction
-                .watermark
-                .clone()
-                .expect("watermark is not set"),
             name: self.instruction.name.clone().expect("name is not set"),
             uri: self.instruction.uri.clone().expect("uri is not set"),
         };
@@ -571,7 +607,9 @@ impl<'a, 'b> CreateCpiBuilder<'a, 'b> {
                 .asset_address
                 .expect("asset_address is not set"),
 
-            authority: self.instruction.authority,
+            collection: self.instruction.collection,
+
+            update_authority: self.instruction.update_authority,
 
             payer: self.instruction.payer.expect("payer is not set"),
 
@@ -595,13 +633,13 @@ impl<'a, 'b> CreateCpiBuilder<'a, 'b> {
 struct CreateCpiBuilderInstruction<'a, 'b> {
     __program: &'b solana_program::account_info::AccountInfo<'a>,
     asset_address: Option<&'b solana_program::account_info::AccountInfo<'a>>,
-    authority: Option<&'b solana_program::account_info::AccountInfo<'a>>,
+    collection: Option<&'b solana_program::account_info::AccountInfo<'a>>,
+    update_authority: Option<&'b solana_program::account_info::AccountInfo<'a>>,
     payer: Option<&'b solana_program::account_info::AccountInfo<'a>>,
     owner: Option<&'b solana_program::account_info::AccountInfo<'a>>,
     system_program: Option<&'b solana_program::account_info::AccountInfo<'a>>,
     log_wrapper: Option<&'b solana_program::account_info::AccountInfo<'a>>,
     data_state: Option<DataState>,
-    watermark: Option<bool>,
     name: Option<String>,
     uri: Option<String>,
     /// Additional instruction accounts `(AccountInfo, is_writable, is_signer)`.

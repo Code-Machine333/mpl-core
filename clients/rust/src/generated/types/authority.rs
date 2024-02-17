@@ -24,4 +24,5 @@ pub enum Authority {
     SameAs {
         plugin: Plugin,
     },
+    Collection,
 }

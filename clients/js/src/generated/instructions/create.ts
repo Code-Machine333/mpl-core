@@ -16,7 +16,6 @@ import {
 } from '@metaplex-foundation/umi';
 import {
   Serializer,
-  bool,
   mapSerializer,
   string,
   struct,
@@ -33,8 +32,10 @@ import { DataState, DataStateArgs, getDataStateSerializer } from '../types';
 export type CreateInstructionAccounts = {
   /** The address of the new asset */
   assetAddress: Signer;
+  /** The collection to which the asset belongs */
+  collection?: PublicKey | Pda;
   /** The authority of the new asset */
-  authority?: PublicKey | Pda;
+  updateAuthority?: PublicKey | Pda;
   /** The account paying for the storage fees */
   payer?: Signer;
   /** The owner of the new asset. Defaults to the authority if not present. */
@@ -49,14 +50,12 @@ export type CreateInstructionAccounts = {
 export type CreateInstructionData = {
   discriminator: number;
   dataState: DataState;
-  watermark: boolean;
   name: string;
   uri: string;
 };
 
 export type CreateInstructionDataArgs = {
   dataState: DataStateArgs;
-  watermark: boolean;
   name: string;
   uri: string;
 };
@@ -70,7 +69,6 @@ export function getCreateInstructionDataSerializer(): Serializer<
       [
         ['discriminator', u8()],
         ['dataState', getDataStateSerializer()],
-        ['watermark', bool()],
         ['name', string()],
         ['uri', string()],
       ],
@@ -101,16 +99,21 @@ export function create(
       isWritable: true,
       value: input.assetAddress ?? null,
     },
-    authority: { index: 1, isWritable: false, value: input.authority ?? null },
-    payer: { index: 2, isWritable: true, value: input.payer ?? null },
-    owner: { index: 3, isWritable: false, value: input.owner ?? null },
+    collection: { index: 1, isWritable: true, value: input.collection ?? null },
+    updateAuthority: {
+      index: 2,
+      isWritable: false,
+      value: input.updateAuthority ?? null,
+    },
+    payer: { index: 3, isWritable: true, value: input.payer ?? null },
+    owner: { index: 4, isWritable: false, value: input.owner ?? null },
     systemProgram: {
-      index: 4,
+      index: 5,
       isWritable: false,
       value: input.systemProgram ?? null,
     },
     logWrapper: {
-      index: 5,
+      index: 6,
       isWritable: false,
       value: input.logWrapper ?? null,
     },
