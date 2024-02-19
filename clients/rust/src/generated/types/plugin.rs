@@ -6,6 +6,7 @@
 //!
 
 use crate::generated::types::Delegate;
+use crate::generated::types::Royalties;
 use borsh::BorshDeserialize;
 use borsh::BorshSerialize;
 
@@ -13,6 +14,6 @@ use borsh::BorshSerialize;
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum Plugin {
     Reserved,
-    Royalties,
+    Royalties(Royalties),
     Delegate(Delegate),
 }
