@@ -61,7 +61,7 @@ export function getDelegateInstructionDataSerializer(): Serializer<
     struct<DelegateInstructionData>([['discriminator', u8()]], {
       description: 'DelegateInstructionData',
     }),
-    (value) => ({ ...value, discriminator: 2 })
+    (value) => ({ ...value, discriminator: 1 })
   ) as Serializer<DelegateInstructionDataArgs, DelegateInstructionData>;
 }
 
