@@ -13,6 +13,8 @@ use borsh::BorshSerialize;
 pub enum PluginType {
     Reserved,
     Royalties,
-    Delegate,
+    Freeze,
+    Burn,
+    Transfer,
     Collection,
 }

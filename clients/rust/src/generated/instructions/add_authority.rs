@@ -101,7 +101,7 @@ struct AddAuthorityInstructionData {
 
 impl AddAuthorityInstructionData {
     fn new() -> Self {
-        Self { discriminator: 3 }
+        Self { discriminator: 4 }
     }
 }
 

@@ -8,6 +8,8 @@
 
 import {
   Context,
+  Option,
+  OptionOrNullable,
   Pda,
   PublicKey,
   Signer,
@@ -17,6 +19,7 @@ import {
 import {
   Serializer,
   mapSerializer,
+  option,
   string,
   struct,
   u8,
@@ -46,11 +49,14 @@ export type UpdateInstructionAccounts = {
 // Data.
 export type UpdateInstructionData = {
   discriminator: number;
-  newName: string;
-  newUri: string;
+  newName: Option<string>;
+  newUri: Option<string>;
 };
 
-export type UpdateInstructionDataArgs = { newName: string; newUri: string };
+export type UpdateInstructionDataArgs = {
+  newName: OptionOrNullable<string>;
+  newUri: OptionOrNullable<string>;
+};
 
 export function getUpdateInstructionDataSerializer(): Serializer<
   UpdateInstructionDataArgs,
@@ -60,12 +66,12 @@ export function getUpdateInstructionDataSerializer(): Serializer<
     struct<UpdateInstructionData>(
       [
         ['discriminator', u8()],
-        ['newName', string()],
-        ['newUri', string()],
+        ['newName', option(string())],
+        ['newUri', option(string())],
       ],
       { description: 'UpdateInstructionData' }
     ),
-    (value) => ({ ...value, discriminator: 7 })
+    (value) => ({ ...value, discriminator: 8 })
   ) as Serializer<UpdateInstructionDataArgs, UpdateInstructionData>;
 }
 
