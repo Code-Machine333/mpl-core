@@ -1,8 +1,18 @@
 import { generateSigner } from '@metaplex-foundation/umi';
 import test from 'ava';
-import { Asset, DataState, create, fetchAsset, fetchHashedAsset, getAssetAccountDataSerializer, compress, HashedAssetSchema, getHashedAssetSchemaSerializer } from '../src';
+import {
+  Asset,
+  compress,
+  create,
+  DataState,
+  fetchAsset,
+  fetchHashedAsset,
+  getAssetAccountDataSerializer,
+  getHashedAssetSchemaSerializer,
+  HashedAssetSchema,
+} from '../src';
 import { createUmi } from './_setup';
-import bs58 from 'bs58';
+//import bs58 from 'bs58';
 import { hash } from '../src';
 
 test('it can compress an asset without any plugins as the owner', async (t) => {
@@ -30,11 +40,11 @@ test('it can compress an asset without any plugins as the owner', async (t) => {
   });
 
   // And when we compress the asset.
-  let tx = await compress(umi, {
+  await compress(umi, {
     assetAddress: assetAddress.publicKey,
     owner: umi.identity,
   }).sendAndConfirm(umi);
-  console.log("Compress signature: ", bs58.encode(tx.signature));
+  //console.log('Compress signature: ', bs58.encode(tx.signature));
 
   // And the asset is now compressed as a hashed asset.
   const afterAsset = await fetchHashedAsset(umi, assetAddress.publicKey);
@@ -46,7 +56,9 @@ test('it can compress an asset without any plugins as the owner', async (t) => {
     pluginHashes: [],
   };
 
-  let hashedAsset = hash(getHashedAssetSchemaSerializer().serialize(hashedAssetSchema));
+  let hashedAsset = hash(
+    getHashedAssetSchemaSerializer().serialize(hashedAssetSchema)
+  );
   t.deepEqual(afterAsset.hash, hashedAsset);
 });
 
@@ -80,7 +92,7 @@ test('it cannot compress an asset if not the owner', async (t) => {
     owner: attacker,
   }).sendAndConfirm(umi);
 
-  await t.throwsAsync(result, { name: 'InvalidAuthority' })
+  await t.throwsAsync(result, { name: 'InvalidAuthority' });
 
   const afterAsset = await fetchAsset(umi, assetAddress.publicKey);
   // console.log("Account State:", afterAsset);
