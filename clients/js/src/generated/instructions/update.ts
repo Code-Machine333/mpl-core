@@ -71,7 +71,7 @@ export function getUpdateInstructionDataSerializer(): Serializer<
       ],
       { description: 'UpdateInstructionData' }
     ),
-    (value) => ({ ...value, discriminator: 8 })
+    (value) => ({ ...value, discriminator: 9 })
   ) as Serializer<UpdateInstructionDataArgs, UpdateInstructionData>;
 }
 
