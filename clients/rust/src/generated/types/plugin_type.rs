@@ -18,4 +18,5 @@ pub enum PluginType {
     Transfer,
     UpdateDelegate,
     PermanentFreeze,
+    Attributes,
 }
