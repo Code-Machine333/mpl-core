@@ -20,4 +20,5 @@ pub enum PluginType {
     PermanentFreeze,
     Attributes,
     PermanentTransfer,
+    PermanentBurn,
 }

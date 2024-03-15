@@ -80,6 +80,7 @@ impl PluginValidation for PermanentTransfer {
         &self,
         _authority: &AccountInfo,
         _authorities: &Authority,
+        _resolved_authority: Option<&Authority>,
     ) -> Result<ValidationResult, ProgramError> {
         Ok(ValidationResult::Pass)
     }
